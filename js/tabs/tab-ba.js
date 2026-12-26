@@ -108,6 +108,12 @@
       </table>`;
   }
 
+  function getPokjaTitle() {
+    const state = getState();
+    const name = (state.reviewer && state.reviewer.presetName) ? state.reviewer.presetName.trim() : '';
+    return name || 'Pokja Pemilihan';
+  }
+
   function renderSignature() {
     const container = document.getElementById('baSigContainer');
     if (!container) return;
@@ -151,7 +157,7 @@
     container.innerHTML = `
       <div style="margin-top:24px;">
         <div style="text-align:center;margin-bottom:8px;">
-          <div><strong>${esc(label)}</strong></div>
+          <div><strong>${esc(getPokjaTitle())}</strong></div>
         </div>
         <table class="sig-table">
           <thead>

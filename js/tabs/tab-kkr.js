@@ -19,6 +19,12 @@
     }
   }
 
+  function getPokjaTitle() {
+    const state = getState();
+    const name = (state.reviewer && state.reviewer.presetName) ? state.reviewer.presetName.trim() : '';
+    return name || 'Pokja Pemilihan';
+  }
+
   function renderSignature() {
     const container = document.getElementById('kkrSigContainer');
     if (!container) return;
@@ -55,7 +61,7 @@
       <div style="margin-top:24px;">
         <div style="text-align:center;margin-bottom:8px;">
           <div><strong>Dibuat oleh:</strong></div>
-          <div style="font-size:12px;">${esc(label)}</div>
+          <div style="font-size:12px;">${esc(getPokjaTitle())}</div>
         </div>
         <table class="sig-table">
           <thead>

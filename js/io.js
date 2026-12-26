@@ -46,7 +46,6 @@
     }
   }
 
-  // ---------- Impor JSON DPP eksternal ----------
   async function importDppJson(file) {
     try {
       const text = await file.text();
@@ -184,7 +183,6 @@
     }
   }
 
-  // ---------- Ekspor JSON Reviu (Ringan / Lengkap) ----------
   async function exportReviewJson(includeMedia) {
     const payload = JSON.parse(JSON.stringify(getState()));
     if (includeMedia) {
@@ -201,7 +199,6 @@
     showToast(includeMedia ? 'JSON Lengkap berhasil diekspor!' : 'JSON Ringan berhasil diekspor!');
   }
 
-  // ---------- Impor JSON Reviu (Ringan / Lengkap) ----------
   async function importReviewJson(file) {
     try {
       const text = await file.text();
@@ -229,7 +226,6 @@
       );
       if (!confirmed) return;
 
-      // Bangun state baru dari data, dengan fallback default untuk field yang hilang
       const fresh = defaultState();
       const merged = {
         ...fresh,
@@ -242,7 +238,6 @@
         kkr: { ...fresh.kkr, ...(data.kkr || {}) }
       };
 
-      // Pastikan sections BA lengkap (termasuk G1)
       merged.ba.sections = BA_OUTLINE.reduce((acc, s) => {
         const prev = (data.ba && data.ba.sections && data.ba.sections[s.code]) || {};
         acc[s.code] = {
@@ -253,7 +248,6 @@
         return acc;
       }, {});
 
-      // Pastikan reviewer lengkap (7 pokja)
       const rv = merged.reviewer;
       rv.mode = rv.mode || 'auto';
       rv.presetName = rv.presetName || '';
@@ -268,14 +262,12 @@
       rv.pokja.members = members.slice(0, POKJA_DEFAULT_COUNT);
       rv.hideEmptyPokja = Boolean(rv.hideEmptyPokja);
 
-      // Pastikan items array ada
       if (!Array.isArray(merged.items) || !merged.items.length) {
         merged.items = fresh.items;
       }
 
       setState(merged);
 
-      // Media handling
       if (hasMedia) {
         await clearAllMedia();
         for (const rec of data.mediaRecords) {
@@ -292,7 +284,6 @@
         }
       }
 
-      // Render ulang semua
       await App.tabs.bukti.refreshMediaCache();
       App.tabs.dpp.setMediaCache(App.tabs.bukti.getMediaCache());
       App.main?.bindInputs?.();
@@ -317,7 +308,6 @@
     showToast('Seluruh data direset ke kondisi awal.');
   }
 
-  // ---------- Reviewer preset export / import ----------
   function buildReviewerPreset() {
     const rv = getState().reviewer;
     return {
@@ -341,16 +331,18 @@
   }
 
   function exportReviewerJson() {
+    const rv = getState().reviewer;
+    const presetName = (rv.presetName || '').trim();
+    if (!presetName) {
+      showToast('Nama Pokja wajib diisi sebelum ekspor Reviewer JSON.');
+      return;
+    }
     const preset = buildReviewerPreset();
     const blob = new Blob([JSON.stringify(preset, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    const namePart = preset.reviewer.presetName
-      ? safeFileName(preset.reviewer.presetName)
-      : 'preset';
-    const ts = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
-    a.download = `reviewer-${namePart}-${ts}.json`;
+    a.download = `reviewer-${safeFileName(presetName)}.json`;
     a.click();
     URL.revokeObjectURL(url);
     showToast('JSON Preset Penandatangan Reviu berhasil diekspor!');
@@ -401,7 +393,13 @@
       App.tabs.dpp.renderReviewerPanel();
       App.tabs.kkr.render();
       App.tabs.ba.render();
-      showToast('Preset Penandatangan Reviu berhasil diimpor!');
+
+      const hasName = (state.reviewer.presetName || '').trim() !== '';
+      if (!hasName) {
+        showToast('Preset diimpor, namun Nama Pokja kosong — harap isi Nama Pokja di panel Penandatangan Reviu.');
+      } else {
+        showToast('Preset Penandatangan Reviu berhasil diimpor!');
+      }
     } catch (err) {
       showToast('Gagal impor preset reviewer: ' + (err && err.message ? err.message : err));
     }
