@@ -3,8 +3,75 @@
 
   const { esc, num, rupiah } = App.helpers;
   const { getState } = App.state;
-  const { getTotals } = App.totals;
+  const { getTotals, getActiveReviewer, resolveReviewerMode, getReviewerLabel } = App.totals;
   const { KKR_CHECKLIST_ITEMS } = App.config;
+
+  function renderModeBadge() {
+    const el = document.getElementById('kkrModeBadge');
+    if (!el) return;
+    const mode = resolveReviewerMode();
+    if (mode === 'pp') {
+      el.className = 'badge badge-brand';
+      el.textContent = 'Mode: PP (HPS ≤ Rp200 jt)';
+    } else {
+      el.className = 'badge badge-warn';
+      el.textContent = 'Mode: Pokja (HPS > Rp200 jt)';
+    }
+  }
+
+  function renderSignature() {
+    const container = document.getElementById('kkrSigContainer');
+    if (!container) return;
+    const active = getActiveReviewer();
+    const label = getReviewerLabel();
+
+    if (active.type === 'pp') {
+      container.innerHTML = `
+        <div class="sig-grid">
+          <div></div>
+          <div style="text-align:center;">
+            <div><strong>Dibuat oleh:</strong></div>
+            <div style="font-size:12px;margin-top:2px;">${esc(label)}</div>
+            <div style="height:56px;"></div>
+            <div style="font-weight:700;text-decoration:underline;">${esc(active.pp.name || '........................................')}</div>
+            <div style="font-size:11.5px;color:#475569;">NIP. ${esc(active.pp.nip || '........................................')}</div>
+          </div>
+        </div>`;
+      return;
+    }
+
+    // Pokja
+    const members = active.members;
+    const rows = members.map((m, i) => `
+      <tr>
+        <td class="text-center">${i + 1}</td>
+        <td>${esc(m.role || 'Anggota')}</td>
+        <td>${esc(m.name || '........................................')}</td>
+        <td>${esc(m.nip || '........................................')}</td>
+        <td style="height:38px;"></td>
+      </tr>
+    `).join('');
+
+    container.innerHTML = `
+      <div style="margin-top:24px;">
+        <div style="text-align:center;margin-bottom:8px;">
+          <div><strong>Dibuat oleh:</strong></div>
+          <div style="font-size:12px;">${esc(label)}</div>
+        </div>
+        <table class="sig-table">
+          <thead>
+            <tr>
+              <th style="width:5%;" class="text-center">No</th>
+              <th style="width:18%;">Kedudukan</th>
+              <th style="width:32%;">Nama</th>
+              <th style="width:20%;">NIP</th>
+              <th style="width:25%;" class="text-center">Tanda Tangan</th>
+            </tr>
+          </thead>
+          <tbody>${rows}</tbody>
+        </table>
+      </div>`;
+  }
 
   function render() {
     const state = getState();
@@ -17,7 +84,6 @@
     document.getElementById('kkrMetaHps').textContent = `${rupiah(totalHps)} (${instrument})`;
     document.getElementById('kkrMetaPpk').textContent = state.pkg.ppkName || '-';
     document.getElementById('kkrMaxPrice').textContent = `${rupiah(totalHps)} — ${instrument}`;
-    document.getElementById('kkrSigName').textContent = state.kkr.executor || state.pkg.reviewerName || '........................................';
 
     const chkBody = document.getElementById('kkrChecklistBody');
     chkBody.innerHTML = KKR_CHECKLIST_ITEMS.map(it => {
@@ -69,6 +135,9 @@
       });
     });
     syncBody.innerHTML = rowsHtml || '<tr><td colspan="10" class="text-center">Belum ada data item/penyedia di tab 1. DPP.</td></tr>';
+
+    renderModeBadge();
+    renderSignature();
   }
 
   App.tabs = App.tabs || {};

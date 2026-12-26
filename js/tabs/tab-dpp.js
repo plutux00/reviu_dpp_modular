@@ -3,7 +3,8 @@
 
   const { esc, num, rupiah } = App.helpers;
   const { getState } = App.state;
-  const { getTotals } = App.totals;
+  const { getTotals, resolveReviewerMode } = App.totals;
+  const { REVIEWER_THRESHOLD } = App.config;
 
   let _mediaCache = [];
 
@@ -19,6 +20,57 @@
     document.getElementById('kpiHps').textContent = rupiah(totalHps);
     document.getElementById('kpiInstrument').textContent = instrument;
     document.getElementById('kpiItemCount').textContent = state.items.length + ' Item';
+  }
+
+  function renderReviewerPanel() {
+    const state = getState();
+    const rv = state.reviewer;
+    const resolved = resolveReviewerMode();
+    const { totalHps } = getTotals();
+
+    const modeSel = document.getElementById('reviewerMode');
+    if (modeSel) modeSel.value = rv.mode || 'auto';
+
+    const presetInput = document.getElementById('reviewerPresetName');
+    if (presetInput) presetInput.value = rv.presetName || '';
+
+    const infoEl = document.getElementById('reviewerModeInfo');
+    if (infoEl) {
+      const autoNote = totalHps <= REVIEWER_THRESHOLD
+        ? `HPS ≤ Rp200 jt → PP`
+        : `HPS > Rp200 jt → Pokja`;
+      if (rv.mode === 'auto') {
+        infoEl.innerHTML = `<span class="badge badge-brand">Otomatis</span> ${esc(autoNote)} — Mode aktif: <strong>${resolved === 'pp' ? 'Pejabat Pengadaan' : 'Pokja Pemilihan'}</strong>`;
+      } else {
+        infoEl.innerHTML = `<span class="badge badge-warn">Manual</span> Mode aktif: <strong>${resolved === 'pp' ? 'Pejabat Pengadaan' : 'Pokja Pemilihan'}</strong>`;
+      }
+    }
+
+    const ppBlock = document.getElementById('reviewerPPBlock');
+    const pokjaBlock = document.getElementById('reviewerPokjaBlock');
+    if (ppBlock) ppBlock.style.display = resolved === 'pp' ? '' : 'none';
+    if (pokjaBlock) pokjaBlock.style.display = resolved === 'pokja' ? '' : 'none';
+
+    const ppName = document.getElementById('reviewerPPName');
+    const ppNip = document.getElementById('reviewerPPNip');
+    if (ppName) ppName.value = rv.pp.name || '';
+    if (ppNip) ppNip.value = rv.pp.nip || '';
+
+    const pokjaBody = document.getElementById('reviewerPokjaBody');
+    if (pokjaBody) {
+      const members = (rv.pokja && rv.pokja.members) ? rv.pokja.members : [];
+      pokjaBody.innerHTML = members.map((m, i) => `
+        <tr>
+          <td class="text-center">${i + 1}</td>
+          <td><input type="text" value="${esc(m.role || '')}" data-action="update-reviewer-pokja" data-idx="${i}" data-field="role" placeholder="Ketua / Anggota" /></td>
+          <td><input type="text" value="${esc(m.name || '')}" data-action="update-reviewer-pokja" data-idx="${i}" data-field="name" placeholder="Nama & gelar" /></td>
+          <td><input type="text" value="${esc(m.nip || '')}" data-action="update-reviewer-pokja" data-idx="${i}" data-field="nip" placeholder="NIP" /></td>
+        </tr>
+      `).join('');
+    }
+
+    const hideChk = document.getElementById('reviewerHideEmpty');
+    if (hideChk) hideChk.checked = Boolean(rv.hideEmptyPokja);
   }
 
   function renderHealthCheck() {
@@ -132,11 +184,15 @@
   }
 
   function render() {
+    renderReviewerPanel();
     renderKPIs();
     renderHealthCheck();
     renderItems();
   }
 
   App.tabs = App.tabs || {};
-  App.tabs.dpp = { render, renderKPIs, renderHealthCheck, renderItems, setMediaCache, getProofsForItem };
+  App.tabs.dpp = {
+    render, renderKPIs, renderHealthCheck, renderItems, renderReviewerPanel,
+    setMediaCache, getProofsForItem
+  };
 })(window.App = window.App || {});

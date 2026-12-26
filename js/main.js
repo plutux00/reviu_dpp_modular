@@ -2,11 +2,10 @@
   'use strict';
 
   const { num, showToast } = App.helpers;
-  const { getState, saveState, setState } = App.state;
+  const { getState, saveState } = App.state;
   const { saveMedia } = App.db;
-  const { importDppJson, exportReviewJson, resetAllData } = App.io;
+  const { importDppJson, exportReviewJson, resetAllData, exportReviewerJson, importReviewerJson } = App.io;
 
-  // ---------- Handlers: pkg / affirmation / analysis / ba / kkr inputs ----------
   function bindInputs() {
     const state = getState();
 
@@ -17,6 +16,7 @@
         state.pkg[k] = k === 'pagu' ? num(el.value) : el.value;
         saveState();
         App.tabs.dpp.renderKPIs();
+        App.tabs.dpp.renderReviewerPanel();
         App.tabs.kkr.render();
         App.tabs.ba.render();
       };
@@ -48,6 +48,7 @@
       el.oninput = el.onchange = () => {
         state.ba[k] = el.value;
         saveState();
+        App.tabs.ba.render();
       };
     });
 
@@ -70,10 +71,8 @@
     });
   }
 
-  // ---------- Sync helpers ----------
   function syncKKRFromDPP(silent) {
     const state = getState();
-    if (!state.kkr.executor && state.pkg.reviewerName) state.kkr.executor = state.pkg.reviewerName;
     if (!state.kkr.method && state.pkg.method) state.kkr.method = state.pkg.method;
     saveState();
     App.tabs.kkr.render();
@@ -98,7 +97,46 @@
     if (!silent) showToast('Seluruh tab (KK Reviu & BA) berhasil disinkronkan!');
   }
 
-  // ---------- Item & provider handlers ----------
+  function updateReviewerMode(val) {
+    const state = getState();
+    state.reviewer.mode = val;
+    saveState();
+    App.tabs.dpp.renderReviewerPanel();
+    App.tabs.kkr.render();
+    App.tabs.ba.render();
+  }
+
+  function updateReviewerPresetName(val) {
+    const state = getState();
+    state.reviewer.presetName = val;
+    saveState();
+  }
+
+  function updateReviewerPP(field, val) {
+    const state = getState();
+    state.reviewer.pp[field] = val;
+    saveState();
+    App.tabs.kkr.render();
+    App.tabs.ba.render();
+  }
+
+  function updateReviewerPokja(idx, field, val) {
+    const state = getState();
+    if (!state.reviewer.pokja || !state.reviewer.pokja.members[idx]) return;
+    state.reviewer.pokja.members[idx][field] = val;
+    saveState();
+    App.tabs.kkr.render();
+    App.tabs.ba.render();
+  }
+
+  function toggleHideEmptyPokja(checked) {
+    const state = getState();
+    state.reviewer.hideEmptyPokja = Boolean(checked);
+    saveState();
+    App.tabs.kkr.render();
+    App.tabs.ba.render();
+  }
+
   function addItem() {
     const state = getState();
     state.items.push({
@@ -111,8 +149,11 @@
       providers: [{ name: '', product: '', status: 'Tayang / ditemukan', price: 0, adjust: 0, note: '' }]
     });
     saveState();
+    App.tabs.dpp.renderKPIs();
+    App.tabs.dpp.renderReviewerPanel();
     App.tabs.dpp.renderItems();
     App.tabs.kkr.render();
+    App.tabs.ba.render();
   }
 
   function removeItem(idx) {
@@ -120,8 +161,11 @@
     if (state.items.length <= 1) return showToast('Minimal harus ada 1 item.');
     state.items.splice(idx, 1);
     saveState();
+    App.tabs.dpp.renderKPIs();
+    App.tabs.dpp.renderReviewerPanel();
     App.tabs.dpp.renderItems();
     App.tabs.kkr.render();
+    App.tabs.ba.render();
   }
 
   function updateItem(idx, field, val) {
@@ -129,6 +173,7 @@
     state.items[idx][field] = (field === 'volume' || field === 'dpaPrice' || field === 'hpsPrice') ? num(val) : val;
     saveState();
     App.tabs.dpp.renderKPIs();
+    App.tabs.dpp.renderReviewerPanel();
     App.tabs.kkr.render();
     App.tabs.ba.render();
   }
@@ -156,7 +201,6 @@
     App.tabs.kkr.render();
   }
 
-  // ---------- KKR & BA handlers ----------
   function updateKKRCheck(no, field, val) {
     const state = getState();
     if (!state.kkr.checklist[no]) state.kkr.checklist[no] = { exists: 'Ada', status: 'Sesuai', note: '' };
@@ -171,7 +215,6 @@
     saveState();
   }
 
-  // ---------- Global event delegation ----------
   document.addEventListener('click', (e) => {
     const el = e.target.closest('[data-action]');
     if (!el) return;
@@ -200,6 +243,7 @@
     if (action === 'export-json-full') return exportReviewJson(true);
     if (action === 'reset-all') return resetAllData();
     if (action === 'print') return App.print.printSection(el.dataset.mode);
+    if (action === 'export-reviewer') return exportReviewerJson();
   });
 
   document.addEventListener('change', (e) => {
@@ -211,9 +255,12 @@
     if (action === 'update-provider') return updateProvider(Number(el.dataset.index), Number(el.dataset.pindex), el.dataset.field, el.value);
     if (action === 'update-kkr-check') return updateKKRCheck(Number(el.dataset.no), el.dataset.field, el.value);
     if (action === 'update-ba-sec') return updateBASec(el.dataset.code, el.dataset.field, el.value);
+    if (action === 'update-reviewer-mode') return updateReviewerMode(el.value);
+    if (action === 'update-reviewer-pp') return updateReviewerPP(el.dataset.field, el.value);
+    if (action === 'update-reviewer-pokja') return updateReviewerPokja(Number(el.dataset.idx), el.dataset.field, el.value);
+    if (action === 'toggle-hide-empty-pokja') return toggleHideEmptyPokja(el.checked);
   });
 
-  // ---------- Tabs ----------
   document.querySelectorAll('.tab-btn').forEach(btn => {
     btn.addEventListener('click', () => {
       document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
@@ -226,11 +273,25 @@
     });
   });
 
-  // ---------- File inputs ----------
   document.getElementById('importFile').addEventListener('change', e => {
     const f = e.target.files && e.target.files[0];
     if (f) importDppJson(f);
     e.target.value = '';
+  });
+
+  const importReviewerFile = document.getElementById('importReviewerFile');
+  if (importReviewerFile) {
+    importReviewerFile.addEventListener('change', e => {
+      const f = e.target.files && e.target.files[0];
+      if (f) importReviewerJson(f);
+      e.target.value = '';
+    });
+  }
+
+  // Preset name input (bukan data-action, karena hanya disimpan tanpa render ulang)
+  document.addEventListener('input', (e) => {
+    const el = e.target.closest('#reviewerPresetName');
+    if (el) updateReviewerPresetName(el.value);
   });
 
   document.getElementById('uploadProofInput').addEventListener('change', async e => {
@@ -264,7 +325,6 @@
     showToast(files.length + ' bukti gambar berhasil disimpan!');
   });
 
-  // ---------- renderAll ----------
   async function renderAll() {
     await App.tabs.bukti.refreshMediaCache();
     App.tabs.dpp.setMediaCache(App.tabs.bukti.getMediaCache());
@@ -275,7 +335,6 @@
     App.tabs.bukti.renderGallery();
   }
 
-  // ---------- Init ----------
   document.addEventListener('DOMContentLoaded', renderAll);
 
   App.main = { renderAll, syncAllFromDPP, syncKKRFromDPP, syncKKtoBA };

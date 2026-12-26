@@ -3,6 +3,7 @@
 
   const { num } = App.helpers;
   const { getState } = App.state;
+  const { REVIEWER_THRESHOLD, POKJA_DEFAULT_COUNT } = App.config;
 
   function getTotals() {
     const state = getState();
@@ -35,5 +36,37 @@
     return count;
   }
 
-  App.totals = { getTotals, countFilledAnalysis, countOutOfCatalogProviders };
+  // ---------- Reviewer helpers ----------
+  function resolveReviewerMode() {
+    const state = getState();
+    const rv = state.reviewer;
+    if (rv && rv.mode === 'pp') return 'pp';
+    if (rv && rv.mode === 'pokja') return 'pokja';
+    // auto
+    const { totalHps } = getTotals();
+    return totalHps <= REVIEWER_THRESHOLD ? 'pp' : 'pokja';
+  }
+
+  function getActiveReviewer() {
+    const state = getState();
+    const rv = state.reviewer;
+    const resolved = resolveReviewerMode();
+    if (resolved === 'pp') {
+      return { type: 'pp', pp: rv.pp, members: [] };
+    }
+    let members = (rv.pokja && rv.pokja.members) ? rv.pokja.members : [];
+    if (rv.hideEmptyPokja) {
+      members = members.filter(m => (m.name || '').trim() !== '' || (m.nip || '').trim() !== '');
+    }
+    return { type: 'pokja', pp: rv.pp, members };
+  }
+
+  function getReviewerLabel() {
+    return resolveReviewerMode() === 'pp' ? 'Pejabat Pengadaan' : 'Pokja Pemilihan';
+  }
+
+  App.totals = {
+    getTotals, countFilledAnalysis, countOutOfCatalogProviders,
+    resolveReviewerMode, getActiveReviewer, getReviewerLabel
+  };
 })(window.App = window.App || {});

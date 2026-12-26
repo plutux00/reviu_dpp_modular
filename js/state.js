@@ -1,7 +1,21 @@
 (function (App) {
   'use strict';
 
-  const { STORAGE_KEY, BA_OUTLINE, KKR_CHECKLIST_ITEMS } = App.config;
+  const { STORAGE_KEY, BA_OUTLINE, KKR_CHECKLIST_ITEMS, POKJA_DEFAULT_COUNT, POKJA_DEFAULT_ROLE } = App.config;
+
+  function defaultReviewer() {
+    const members = [];
+    for (let i = 0; i < POKJA_DEFAULT_COUNT; i++) {
+      members.push({ role: POKJA_DEFAULT_ROLE, name: '', nip: '' });
+    }
+    return {
+      mode: 'auto',
+      presetName: '',
+      pp: { name: '', nip: '' },
+      pokja: { members },
+      hideEmptyPokja: false
+    };
+  }
 
   function defaultKKR() {
     return {
@@ -23,12 +37,13 @@
 
   function defaultState() {
     return {
-      schemaVersion: '1.2-reviu-offline',
+      schemaVersion: '1.3-reviu-offline',
       pkg: {
         name: '', rupCode: '', kind: 'Barang', pagu: 0,
         method: 'E-Purchasing (Negosiasi Harga)', ppkName: '',
         reviewerName: '', opd: '', year: '2026'
       },
+      reviewer: defaultReviewer(),
       affirmation: { pdnStatus: '', umkk: '', sni: '', eco: '' },
       analysis: { a1: '', a2: '', a3: '', a4: '', a5: '' },
       items: [
@@ -63,7 +78,37 @@
     };
   }
 
-  let _state = loadState();
+  function migrateReviewer(parsed) {
+    if (!parsed.reviewer) {
+      parsed.reviewer = defaultReviewer();
+    } else {
+      parsed.reviewer.mode ??= 'auto';
+      parsed.reviewer.presetName ??= '';
+      parsed.reviewer.pp ??= { name: '', nip: '' };
+      parsed.reviewer.pp.name ??= '';
+      parsed.reviewer.pp.nip ??= '';
+      if (!parsed.reviewer.pokja || !Array.isArray(parsed.reviewer.pokja.members)) {
+        parsed.reviewer.pokja = { members: defaultReviewer().pokja.members };
+      } else {
+        parsed.reviewer.pokja.members = parsed.reviewer.pokja.members.map(m => ({
+          role: m.role || POKJA_DEFAULT_ROLE,
+          name: m.name || '',
+          nip: m.nip || ''
+        }));
+        while (parsed.reviewer.pokja.members.length < POKJA_DEFAULT_COUNT) {
+          parsed.reviewer.pokja.members.push({ role: POKJA_DEFAULT_ROLE, name: '', nip: '' });
+        }
+        if (parsed.reviewer.pokja.members.length > POKJA_DEFAULT_COUNT) {
+          parsed.reviewer.pokja.members = parsed.reviewer.pokja.members.slice(0, POKJA_DEFAULT_COUNT);
+        }
+      }
+      parsed.reviewer.hideEmptyPokja = Boolean(parsed.reviewer.hideEmptyPokja);
+    }
+    if (parsed.pkg && parsed.pkg.reviewerName && !parsed.reviewer.pp.name) {
+      parsed.reviewer.pp.name = parsed.pkg.reviewerName;
+    }
+    return parsed;
+  }
 
   function loadState() {
     try {
@@ -78,6 +123,7 @@
           parsed.kkr.neg ??= defaultKKR().neg;
           parsed.ba ??= defaultState().ba;
           parsed.ba.sections ??= defaultState().ba.sections;
+          migrateReviewer(parsed);
           return parsed;
         }
       }
@@ -89,11 +135,16 @@
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify(_state)); } catch (e) {}
   }
 
+  let _state = loadState();
+
   function getState() { return _state; }
 
   function setState(newState) { _state = newState; saveState(); }
 
   function resetState() { _state = defaultState(); saveState(); return _state; }
 
-  App.state = { defaultState, defaultKKR, loadState, saveState, getState, setState, resetState };
+  App.state = {
+    defaultState, defaultKKR, defaultReviewer,
+    loadState, saveState, getState, setState, resetState
+  };
 })(window.App = window.App || {});

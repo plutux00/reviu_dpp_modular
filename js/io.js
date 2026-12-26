@@ -1,9 +1,42 @@
 (function (App) {
   'use strict';
 
-  const { num, showToast } = App.helpers;
-  const { getState, setState, resetState, defaultState, saveState } = App.state;
+  const { num, showToast, safeFileName } = App.helpers;
+  const { getState, resetState, saveState, defaultReviewer } = App.state;
   const { saveMedia, getAllMedia } = App.db;
+  const { POKJA_DEFAULT_COUNT, POKJA_DEFAULT_ROLE } = App.config;
+
+  const REVIEWER_PRESET_TYPE = 'reviu-reviewer-preset';
+  const REVIEWER_PRESET_VERSION = '1.0';
+
+  function ensureReviewerFromImport(data, state) {
+    const rvIn = data.reviewer || (data.pkg && data.pkg.reviewer) || null;
+    if (rvIn && typeof rvIn === 'object') {
+      state.reviewer.mode = rvIn.mode || state.reviewer.mode || 'auto';
+      state.reviewer.presetName = rvIn.presetName || state.reviewer.presetName || '';
+      if (rvIn.pp) {
+        state.reviewer.pp.name = rvIn.pp.name || state.reviewer.pp.name || '';
+        state.reviewer.pp.nip = rvIn.pp.nip || state.reviewer.pp.nip || '';
+      }
+      if (rvIn.pokja && Array.isArray(rvIn.pokja.members)) {
+        const incoming = rvIn.pokja.members.map(m => ({
+          role: m.role || POKJA_DEFAULT_ROLE,
+          name: m.name || '',
+          nip: m.nip || ''
+        }));
+        while (incoming.length < POKJA_DEFAULT_COUNT) {
+          incoming.push({ role: POKJA_DEFAULT_ROLE, name: '', nip: '' });
+        }
+        state.reviewer.pokja.members = incoming.slice(0, POKJA_DEFAULT_COUNT);
+      }
+      state.reviewer.hideEmptyPokja = Boolean(rvIn.hideEmptyPokja);
+    } else {
+      state.reviewer = defaultReviewer();
+    }
+    if (!state.reviewer.pp.name && state.pkg.reviewerName) {
+      state.reviewer.pp.name = state.pkg.reviewerName;
+    }
+  }
 
   async function importDppJson(file) {
     try {
@@ -27,6 +60,8 @@
       state.pkg.reviewerName = p.reviewerName || state.pkg.reviewerName;
       state.pkg.opd = p.opd || p.satker || state.pkg.opd;
       state.pkg.year = p.year || dpp.year || state.pkg.year;
+
+      ensureReviewerFromImport(data, state);
 
       if (aff && typeof aff === 'object') {
         state.affirmation.pdnStatus = aff.pdn || aff.pdnStatus || state.affirmation.pdnStatus;
@@ -148,5 +183,98 @@
     showToast('Seluruh data direset ke kondisi awal.');
   }
 
-  App.io = { importDppJson, exportReviewJson, resetAllData };
+  // ---------- Reviewer preset export / import ----------
+  function buildReviewerPreset() {
+    const rv = getState().reviewer;
+    return {
+      type: REVIEWER_PRESET_TYPE,
+      version: REVIEWER_PRESET_VERSION,
+      exportedAt: new Date().toISOString(),
+      reviewer: {
+        mode: rv.mode || 'auto',
+        presetName: rv.presetName || '',
+        pp: { name: rv.pp?.name || '', nip: rv.pp?.nip || '' },
+        pokja: {
+          members: (rv.pokja?.members || []).map(m => ({
+            role: m.role || '',
+            name: m.name || '',
+            nip: m.nip || ''
+          }))
+        },
+        hideEmptyPokja: Boolean(rv.hideEmptyPokja)
+      }
+    };
+  }
+
+  function exportReviewerJson() {
+    const preset = buildReviewerPreset();
+    const blob = new Blob([JSON.stringify(preset, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    const namePart = preset.reviewer.presetName
+      ? safeFileName(preset.reviewer.presetName)
+      : 'preset';
+    const ts = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
+    a.download = `reviewer-${namePart}-${ts}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+    showToast('JSON Preset Penandatangan Reviu berhasil diekspor!');
+  }
+
+  function normalizePokjaMembers(raw) {
+    const incoming = (Array.isArray(raw) ? raw : []).map(m => ({
+      role: m.role || POKJA_DEFAULT_ROLE,
+      name: m.name || '',
+      nip: m.nip || ''
+    }));
+    while (incoming.length < POKJA_DEFAULT_COUNT) {
+      incoming.push({ role: POKJA_DEFAULT_ROLE, name: '', nip: '' });
+    }
+    return incoming.slice(0, POKJA_DEFAULT_COUNT);
+  }
+
+  async function importReviewerJson(file) {
+    try {
+      const text = await file.text();
+      const data = JSON.parse(text);
+
+      if (!data || data.type !== REVIEWER_PRESET_TYPE || !data.reviewer) {
+        showToast('File bukan preset Penandatangan Reviu yang valid.');
+        return;
+      }
+
+      const state = getState();
+      const rvIn = data.reviewer;
+
+      const confirmed = window.confirm(
+        'Impor preset Penandatangan Reviu akan MENIMPA data reviewer saat ini (PP/Pokja).\nLanjutkan?'
+      );
+      if (!confirmed) return;
+
+      state.reviewer.mode = rvIn.mode || 'auto';
+      state.reviewer.presetName = rvIn.presetName || '';
+      state.reviewer.pp = {
+        name: rvIn.pp?.name || '',
+        nip: rvIn.pp?.nip || ''
+      };
+      state.reviewer.pokja = {
+        members: normalizePokjaMembers(rvIn.pokja?.members)
+      };
+      state.reviewer.hideEmptyPokja = Boolean(rvIn.hideEmptyPokja);
+
+      saveState();
+      App.tabs.dpp.renderReviewerPanel();
+      App.tabs.kkr.render();
+      App.tabs.ba.render();
+      showToast('Preset Penandatangan Reviu berhasil diimpor!');
+    } catch (err) {
+      showToast('Gagal impor preset reviewer: ' + (err && err.message ? err.message : err));
+    }
+  }
+
+  App.io = {
+    importDppJson, exportReviewJson, resetAllData,
+    exportReviewerJson, importReviewerJson
+  };
 })(window.App = window.App || {});

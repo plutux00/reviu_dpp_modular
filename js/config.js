@@ -5,7 +5,10 @@
     STORAGE_KEY: 'reviu_ba_dpp_offline_v1_2',
     DB_NAME: 'reviu_ba_media_v1',
     DB_STORE: 'proofs',
-
+    REVIEWER_THRESHOLD: 200000000,
+    POKJA_DEFAULT_COUNT: 7,
+    POKJA_DEFAULT_ROLE: 'Anggota',
+    
     BA_OUTLINE: [
       {
         code: 'A',

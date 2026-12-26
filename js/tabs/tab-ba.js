@@ -3,7 +3,7 @@
 
   const { esc, rupiah } = App.helpers;
   const { getState } = App.state;
-  const { getTotals, countFilledAnalysis, countOutOfCatalogProviders } = App.totals;
+  const { getTotals, countFilledAnalysis, countOutOfCatalogProviders, getActiveReviewer, getReviewerLabel } = App.totals;
   const { BA_OUTLINE } = App.config;
 
   function getDefaultBAResponse(code) {
@@ -51,6 +51,71 @@
     }
   }
 
+  function renderSignature() {
+    const container = document.getElementById('baSigContainer');
+    if (!container) return;
+    const state = getState();
+    const active = getActiveReviewer();
+    const label = getReviewerLabel();
+    const ppkName = state.pkg.ppkName || '........................................';
+
+    const ppkBlock = `
+      <div style="text-align:center;">
+        <div><strong>${esc(state.ba.rightRole || 'PA / KPA / PPK')}</strong></div>
+        <div style="height:56px;"></div>
+        <div style="font-weight:700;text-decoration:underline;">${esc(ppkName)}</div>
+      </div>`;
+
+    if (active.type === 'pp') {
+      container.innerHTML = `
+        <div class="sig-grid">
+          <div style="text-align:center;">
+            <div><strong>${esc(state.ba.leftRole || 'Pejabat Pengadaan / Pokja / Tim Reviu')}</strong></div>
+            <div style="height:56px;"></div>
+            <div style="font-weight:700;text-decoration:underline;">${esc(active.pp.name || '........................................')}</div>
+            <div style="font-size:11.5px;color:#475569;">NIP. ${esc(active.pp.nip || '........................................')}</div>
+          </div>
+          ${ppkBlock}
+        </div>`;
+      return;
+    }
+
+    // Pokja: vertikal — Pokja di atas, PA/KPA/PPK di bawah
+    const members = active.members;
+    const rows = members.map((m, i) => `
+      <tr>
+        <td class="text-center">${i + 1}</td>
+        <td>${esc(m.role || 'Anggota')}</td>
+        <td>${esc(m.name || '........................................')}</td>
+        <td>${esc(m.nip || '........................................')}</td>
+        <td style="height:38px;"></td>
+      </tr>
+    `).join('');
+
+    container.innerHTML = `
+      <div style="margin-top:24px;">
+        <div style="text-align:center;margin-bottom:8px;">
+          <div><strong>${esc(label)}</strong></div>
+        </div>
+        <table class="sig-table">
+          <thead>
+            <tr>
+              <th style="width:5%;" class="text-center">No</th>
+              <th style="width:18%;">Kedudukan</th>
+              <th style="width:32%;">Nama</th>
+              <th style="width:20%;">NIP</th>
+              <th style="width:25%;" class="text-center">Tanda Tangan</th>
+            </tr>
+          </thead>
+          <tbody>${rows}</tbody>
+        </table>
+        <div class="sig-grid" style="margin-top:18px;">
+          <div></div>
+          ${ppkBlock}
+        </div>
+      </div>`;
+  }
+
   function render() {
     const state = getState();
     const { totalHps, pagu, instrument } = getTotals();
@@ -72,8 +137,6 @@
     document.getElementById('baMetaKindMethod').textContent = `${state.pkg.kind || '-'} / ${state.pkg.method || '-'}`;
     document.getElementById('baMetaPagu').textContent = rupiah(pagu);
     document.getElementById('baMetaHps').textContent = `${rupiah(totalHps)} (${instrument})`;
-    document.getElementById('baSigPpk').textContent = state.pkg.ppkName || '........................................';
-    document.getElementById('baSigRev').textContent = state.pkg.reviewerName || '........................................';
 
     const container = document.getElementById('baSectionsContainer');
     container.innerHTML = BA_OUTLINE.map(s => {
@@ -110,6 +173,8 @@
         </div>
       `;
     }).join('');
+
+    renderSignature();
   }
 
   App.tabs = App.tabs || {};
