@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Aplikasi Bantu Reviu DPP, Kertas Kerja &amp; Berita Acara v2 (Perlem LKPP 2 &amp; 3 / 2026)</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+
+  <!-- Header -->
+  <header class="app-header">
+    <div>
+      <h1>Reviu DPP, Kertas Kerja &amp; Berita Acara <span class="badge badge-brand" style="vertical-align:middle;margin-left:6px;">v2</span></h1>
+      <div class="sub">Versi 2 • Offline Single-File • Perlem LKPP Nomor 2 &amp; 3 Tahun 2026</div>
+    </div>
+    <div class="toolbar">
+      <label class="btn-label btn-primary" for="importFile">📥 Impor JSON DPP</label>
+      <input type="file" id="importFile" accept=".json,application/json" style="display:none" />
+      <button type="button" data-action="sync-all">↻ Sinkron Semua</button>
+      <button type="button" data-action="export-json-light">💾 JSON Ringan</button>
+      <button type="button" class="btn-success" data-action="export-json-full">💾 JSON Lengkap</button>
+      <button type="button" class="btn-danger" data-action="reset-all">↺ Reset</button>
+    </div>
+  </header>
+
+  <!-- Navigation Tabs -->
+  <nav class="tabs-bar">
+    <button type="button" class="tab-btn active" data-tab="tab-kk">1. DPP (Impor &amp; Ringkasan)</button>
+    <button type="button" class="tab-btn" data-tab="tab-kkr">2. Kertas Kerja Reviu</button>
+    <button type="button" class="tab-btn" data-tab="tab-ba">3. Berita Acara Reviu (A–I)</button>
+    <button type="button" class="tab-btn" data-tab="tab-bukti">4. Lampiran Bukti (Gambar)</button>
+  </nav>
+
+  <main class="container">
+
+    <!-- ==================== TAB 1: DPP ==================== -->
+    <section id="tab-kk" class="panel active">
+      <div class="section-header no-print">
+        <div>
+          <span class="badge badge-brand">Tab 1 • Data DPP</span>
+          <h2>Ringkasan Dokumen Persiapan Pengadaan (DPP)</h2>
+        </div>
+        <div style="display:flex;gap:8px;">
+          <button type="button" class="btn-sm btn-success" data-action="print" data-mode="kk">🖨️ Cetak Ringkasan DPP</button>
+        </div>
+      </div>
+
+      <!-- KPI -->
+      <div class="grid-4 mb-3">
+        <div class="stat-box"><div class="lbl">Total Pagu / DPA</div><div class="val" id="kpiPagu">Rp 0</div></div>
+        <div class="stat-box"><div class="lbl">Total HPS / Referensi</div><div class="val" id="kpiHps">Rp 0</div></div>
+        <div class="stat-box"><div class="lbl">Instrumen Harga</div><div class="val" id="kpiInstrument" style="font-size:13px;">Referensi Harga</div></div>
+        <div class="stat-box"><div class="lbl">Jumlah Item</div><div class="val" id="kpiItemCount">0 Item</div></div>
+      </div>
+
+      <!-- Identitas Paket -->
+      <div class="card">
+        <div class="card-title">I. Identitas Paket &amp; Para Pihak</div>
+        <div class="grid-3 mb-2">
+          <div style="grid-column: span 2;">
+            <label class="field-label">Nama Paket Pengadaan</label>
+            <input type="text" data-pkg="name" placeholder="Nama pekerjaan / paket belanja" />
+          </div>
+          <div>
+            <label class="field-label">Kode RUP</label>
+            <input type="text" data-pkg="rupCode" placeholder="Contoh: 8900001" />
+          </div>
+        </div>
+        <div class="grid-3 mb-2">
+          <div>
+            <label class="field-label">Jenis Pengadaan</label>
+            <select data-pkg="kind">
+              <option value="Barang">Barang</option>
+              <option value="Jasa Lainnya">Jasa Lainnya</option>
+              <option value="Pekerjaan Konstruksi">Pekerjaan Konstruksi</option>
+              <option value="Jasa Konsultansi">Jasa Konsultansi</option>
+            </select>
+          </div>
+          <div>
+            <label class="field-label">Nilai Pagu Anggaran (Rp)</label>
+            <input type="number" data-pkg="pagu" placeholder="0" />
+          </div>
+          <div>
+            <label class="field-label">Metode Pemilihan</label>
+            <input type="text" data-pkg="method" placeholder="E-Purchasing (Negosiasi Harga)" />
+          </div>
+        </div>
+        <div class="grid-2 mb-2">
+          <div>
+            <label class="field-label">Nama PA / KPA / PPK</label>
+            <input type="text" data-pkg="ppkName" placeholder="Nama &amp; NIP PA/KPA/PPK" />
+          </div>
+          <div>
+            <label class="field-label">Nama Pereviu (PP / Pokja)</label>
+            <input type="text" data-pkg="reviewerName" placeholder="Nama &amp; NIP PP/Pokja" />
+          </div>
+        </div>
+        <div class="grid-2">
+          <div>
+            <label class="field-label">Satuan Kerja / OPD</label>
+            <input type="text" data-pkg="opd" placeholder="Dinas / Badan / Instansi" />
+          </div>
+          <div>
+            <label class="field-label">Tahun Anggaran</label>
+            <input type="text" data-pkg="year" placeholder="2026" />
+          </div>
+        </div>
+      </div>
+
+      <!-- Afirmasi -->
+      <div class="card">
+        <div class="card-title">II. Aspek Afirmasi &amp; Kebijakan Teknis</div>
+        <div class="grid-4">
+          <div>
+            <label class="field-label">Status PDN / TKDN / Impor</label>
+            <input type="text" data-aff="pdnStatus" placeholder="PDN / TKDN ≥ 25% / Impor" />
+          </div>
+          <div>
+            <label class="field-label">Produk UMKK</label>
+            <input type="text" data-aff="umkk" placeholder="Prioritas UMKK / Non-UMKK" />
+          </div>
+          <div>
+            <label class="field-label">SNI / Standar Mutu</label>
+            <input type="text" data-aff="sni" placeholder="Ada / Tidak dipersyaratkan" />
+          </div>
+          <div>
+            <label class="field-label">Ramah Lingkungan</label>
+            <input type="text" data-aff="eco" placeholder="Ya / Tidak" />
+          </div>
+        </div>
+      </div>
+
+      <!-- Analisis 5 Unsur Pasar -->
+      <div class="card">
+        <div class="card-title">
+          <span>III. Analisis Lima Unsur Pasar (Pasal 12 ayat 6 Perlem LKPP No. 2/2026 — dari Form Utama DPP)</span>
+          <span class="badge badge-brand">Sumber: data.analysis</span>
+        </div>
+        <div class="grid-2 mb-2">
+          <div>
+            <label class="field-label">1. Ketersediaan Barang/Jasa &amp; Penyedia Katalog</label>
+            <textarea data-analysis="a1" placeholder="Hasil identifikasi ketersediaan produk &amp; penyedia di Katalog Elektronik..."></textarea>
+          </div>
+          <div>
+            <label class="field-label">2. Pemenuhan Volume &amp; Spesifikasi Teknis</label>
+            <textarea data-analysis="a2" placeholder="Hasil evaluasi kesesuaian volume &amp; spesifikasi teknis..."></textarea>
+          </div>
+          <div>
+            <label class="field-label">3. Kesanggupan Waktu, Lokasi, &amp; Layanan Purna Jual</label>
+            <textarea data-analysis="a3" placeholder="Hasil evaluasi waktu kirim, jangkauan lokasi, &amp; garansi..."></textarea>
+          </div>
+          <div>
+            <label class="field-label">4. Kesesuaian Kategori Produk Katalog</label>
+            <textarea data-analysis="a4" placeholder="Kategori produk tingkat I–III pada Katalog Elektronik..."></textarea>
+          </div>
+        </div>
+        <div>
+          <label class="field-label">5. Perbandingan Harga Katalog vs Luar Katalog</label>
+          <textarea data-analysis="a5" placeholder="Ringkasan perbandingan harga tayang katalog dengan pembanding luar katalog..."></textarea>
+        </div>
+      </div>
+
+      <!-- Ceklis Verifikasi PPK -->
+      <div class="card">
+        <div class="card-title">
+          <span>IV. Ceklis Verifikasi PPK — Pemenuhan 5 Unsur Analisis Pasar (Soft Warning)</span>
+          <span id="healthBadge" class="badge badge-warn">Perlu Cek</span>
+        </div>
+        <div id="healthCheckBox" class="alert-box">Belum ada data analisis pasar yang diperiksa.</div>
+      </div>
+
+      <!-- Daftar Item -->
+      <div class="card">
+        <div class="card-title">
+          <span>V. Rincian Item Barang/Jasa, Harga HPS/DPA &amp; Survei Penyedia</span>
+          <button type="button" class="btn-sm btn-outline no-print" data-action="add-item">+ Tambah Item</button>
+        </div>
+        <div id="itemsContainer"></div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: KKR ==================== -->
+    <section id="tab-kkr" class="panel">
+      <div class="section-header no-print">
+        <div>
+          <span class="badge badge-brand">Tab 2 • Kertas Kerja Reviu</span>
+          <h2>Kertas Kerja Reviu Persiapan Pengadaan (Tahap 2 &amp; 3)</h2>
+        </div>
+        <div style="display:flex;gap:8px;">
+          <button type="button" class="btn-sm btn-primary" data-action="sync-kkr">↻ Tarik Ulang dari DPP</button>
+          <button type="button" class="btn-sm btn-success" data-action="print" data-mode="kkr">🖨️ Cetak KK Reviu</button>
+        </div>
+      </div>
+
+      <div class="ba-paper">
+        <div class="ba-title">KOP SURAT INSTANSI / UKPBJ</div>
+        <div class="ba-subtitle" style="margin-bottom:14px;">KERTAS KERJA REVIU PERSIAPAN PENGADAAN E-PURCHASING</div>
+
+        <table class="mb-3">
+          <tbody>
+            <tr>
+              <th style="width:24%;">Nomor Kertas Kerja</th>
+              <td style="width:26%;"><input type="text" data-kkr="number" placeholder="[Nomor Dokumen]" /></td>
+              <th style="width:20%;">Tanggal</th>
+              <td style="width:30%;"><input type="date" data-kkr="date" /></td>
+            </tr>
+            <tr>
+              <th>Nama Paket Pengadaan</th>
+              <td colspan="3" id="kkrMetaName" style="font-weight:700;">-</td>
+            </tr>
+            <tr>
+              <th>Kode RUP</th>
+              <td id="kkrMetaRup">-</td>
+              <th>Jenis Pengadaan</th>
+              <td id="kkrMetaKind">-</td>
+            </tr>
+            <tr>
+              <th>Nilai Pagu Anggaran / DPA</th>
+              <td id="kkrMetaPagu">-</td>
+              <th>Nilai HPS / Referensi Harga</th>
+              <td id="kkrMetaHps">-</td>
+            </tr>
+            <tr>
+              <th>Nama PPK</th>
+              <td id="kkrMetaPpk">-</td>
+              <th>Pelaksana Pemilihan</th>
+              <td><input type="text" data-kkr="executor" placeholder="Pokja Pemilihan / Pejabat Pengadaan" /></td>
+            </tr>
+          </tbody>
+        </table>
+
+        <div class="ba-section-title">A. Kertas Kerja Reviu Kelengkapan Dokumen Persiapan Pengadaan (Tahap 2)</div>
+        <div class="table-wrap mb-3">
+          <table>
+            <thead>
+              <tr>
+                <th style="width:5%;" class="text-center">No</th>
+                <th style="width:37%;">Unsur yang Direviu</th>
+                <th style="width:14%;" class="text-center">Ada / Tidak</th>
+                <th style="width:16%;" class="text-center">Sesuai / Perbaikan</th>
+                <th style="width:28%;">Catatan Hasil Reviu &amp; Tindak Lanjut</th>
+              </tr>
+            </thead>
+            <tbody id="kkrChecklistBody"></tbody>
+          </table>
+        </div>
+
+        <div class="ba-section-title" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+          <span>B. Kertas Kerja Sinkronisasi Analisa Pasar Aktual di Katalog Elektronik (Tahap 2)</span>
+          <button type="button" class="btn-sm btn-outline no-print" data-action="download-all-proofs">⬇️ Unduh Semua SS</button>
+        </div>
+        <div class="table-wrap mb-3">
+          <table>
+            <thead>
+              <tr>
+                <th style="width:4%;" class="text-center">No</th>
+                <th style="width:14%;">Item Barang/Jasa &amp; Vol</th>
+                <th style="width:14%;">Penyedia &amp; Status</th>
+                <th style="width:14%;">Produk / Merek</th>
+                <th style="width:9%;">PDN / TKDN</th>
+                <th style="width:10%;">Harga Tayang</th>
+                <th style="width:9%;">Ongkir</th>
+                <th style="width:10%;">Waktu &amp; Stok</th>
+                <th style="width:7%;" class="text-center">Sesuai?</th>
+                <th style="width:9%;" class="text-center no-print">Bukti SS</th>
+              </tr>
+            </thead>
+            <tbody id="kkrCatalogSyncBody"></tbody>
+          </table>
+        </div>
+
+        <div class="ba-section-title">C. Kertas Kerja Penetapan Metode &amp; Persiapan Negosiasi Harga (Tahap 3)</div>
+        <div class="grid-2 mb-2">
+          <div>
+            <label class="field-label">Metode E-Purchasing yang Ditetapkan</label>
+            <input type="text" data-kkr="method" placeholder="Negosiasi Harga pada Katalog Elektronik." />
+          </div>
+          <div>
+            <label class="field-label">Acuan Harga Maksimal (HPS / Referensi Harga)</label>
+            <div class="stat-box"><div class="val" id="kkrMaxPrice" style="font-size:13.5px;">Rp 0</div></div>
+          </div>
+        </div>
+        <div class="mb-2">
+          <label class="field-label">Alasan / Pertimbangan Pemilihan Metode</label>
+          <textarea data-kkr="reason" placeholder="Contoh: Produk tersedia di Katalog Elektronik, membutuhkan negosiasi harga satuan/ongkos kirim/biaya instalasi..."></textarea>
+        </div>
+        <div class="grid-2 mb-2">
+          <div>
+            <label class="field-label">Penyedia Katalog Tujuan Negosiasi (Shortlist 1)</label>
+            <textarea data-kkr="shortlist1" placeholder="[Nama Penyedia 1] — Dasar pemilihan: ..."></textarea>
+          </div>
+          <div>
+            <label class="field-label">Penyedia Cadangan (Shortlist 2, jika ada)</label>
+            <textarea data-kkr="shortlist2" placeholder="[Nama Penyedia 2] — Dasar pemilihan: ..."></textarea>
+          </div>
+        </div>
+        <div class="mb-2">
+          <label class="field-label">Komponen yang Dinegosiasikan</label>
+          <div style="display:flex;flex-wrap:wrap;gap:14px;font-size:12px;">
+            <label><input type="checkbox" data-kkr-neg="unitPrice" /> Harga satuan produk</label>
+            <label><input type="checkbox" data-kkr-neg="shipping" /> Ongkos kirim / distribusi</label>
+            <label><input type="checkbox" data-kkr-neg="install" /> Biaya instalasi / pelatihan</label>
+            <label><input type="checkbox" data-kkr-neg="schedule" /> Jadwal pengiriman / pelaksanaan</label>
+            <label><input type="checkbox" data-kkr-neg="warranty" /> Layanan purna jual / garansi</label>
+          </div>
+        </div>
+
+        <div class="sig-grid">
+          <div></div>
+          <div style="text-align:center;">
+            <div><strong>Dibuat oleh:</strong></div>
+            <div style="height:56px;"></div>
+            <div style="font-weight:700;text-decoration:underline;" id="kkrSigName">........................................</div>
+            <div style="font-size:11.5px;color:#475569;">NIP. <input type="text" data-kkr="signerNip" style="width:150px;display:inline-block;" placeholder="[NIP]" /></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: BA ==================== -->
+    <section id="tab-ba" class="panel">
+      <div class="section-header no-print">
+        <div>
+          <span class="badge badge-brand">Tab 3 • Berita Acara</span>
+          <h2>Berita Acara Reviu Persiapan Pengadaan (Outline A–I)</h2>
+        </div>
+        <div style="display:flex;gap:8px;">
+          <button type="button" class="btn-sm btn-primary" data-action="sync-ba">↻ Tarik Ulang dari DPP</button>
+          <button type="button" class="btn-sm btn-success" data-action="print" data-mode="ba">🖨️ Cetak PDF BA</button>
+        </div>
+      </div>
+
+      <div class="ba-paper">
+        <div id="baSoftWarning" class="alert-box" style="display:none;"></div>
+
+        <div class="ba-title">BERITA ACARA REVIU PERSIAPAN PENGADAAN</div>
+        <div class="ba-subtitle" style="margin-bottom:10px;">
+          Nomor: <input type="text" data-ba="number" style="width:220px;display:inline-block;text-align:center;" placeholder=".../BA-REV / 2026" />
+        </div>
+
+        <p style="font-size:12px;margin:8px 0 12px;text-align:justify;line-height:1.55;">
+          Pada hari ini, tanggal
+          <input type="date" data-ba="date" style="width:140px;display:inline-block;padding:3px 6px;" />,
+          telah dilaksanakan Reviu Persiapan Pengadaan bertempat di
+          <input type="text" data-ba="location" style="width:140px;display:inline-block;padding:3px 6px;font-weight:600;" placeholder="Tabanan" />
+          berdasarkan <strong>Perpres Nomor 46 Tahun 2025</strong>, <strong>Perlem LKPP Nomor 2 Tahun 2026</strong>, dan
+          <strong>Perlem LKPP Nomor 3 Tahun 2026</strong>, untuk paket pengadaan sebagai berikut:
+        </p>
+
+        <table class="mb-3">
+          <tbody>
+            <tr>
+              <th style="width:22%;">Nomor / Tanggal DPP</th>
+              <td style="width:28%;"><input type="text" data-ba="dppNumberDate" placeholder="027/... / 2026-..." /></td>
+              <th style="width:20%;">Kode RUP</th>
+              <td style="width:30%;" id="baMetaRup">-</td>
+            </tr>
+            <tr>
+              <th>Nama Pekerjaan</th>
+              <td colspan="3" id="baMetaName" style="font-weight:700;">-</td>
+            </tr>
+            <tr>
+              <th>Jenis / Metode Pengadaan</th>
+              <td id="baMetaKindMethod">-</td>
+              <th>Nomor DPA</th>
+              <td><input type="text" data-ba="dpaNumber" placeholder="Nomor DPA (opsional)" /></td>
+            </tr>
+            <tr>
+              <th>Pagu Anggaran</th>
+              <td id="baMetaPagu">-</td>
+              <th>Total HPS / Referensi</th>
+              <td id="baMetaHps">-</td>
+            </tr>
+            <tr>
+              <th>Jenis Pembayaran</th>
+              <td><input type="text" data-ba="paymentType" placeholder="Pembayaran sekaligus (LS)" /></td>
+              <th>Tanggal Diterima</th>
+              <td><input type="date" data-ba="receivedDate" /></td>
+            </tr>
+          </tbody>
+        </table>
+
+        <div id="baSectionsContainer"></div>
+
+        <p style="font-size:12px;margin:16px 0 6px;">
+          Demikian Berita Acara Reviu Persiapan Pengadaan ini dibuat dengan sebenarnya untuk dapat dipergunakan sebagaimana mestinya.
+        </p>
+
+        <div class="sig-grid">
+          <div style="text-align:center;">
+            <div>
+              <input type="text" data-ba="leftRole" style="text-align:center;font-weight:700;border:none;border-bottom:1px dashed #cbd5e1;" placeholder="Pejabat Pengadaan / Pokja / Tim Reviu" />
+            </div>
+            <div style="height:56px;"></div>
+            <div style="font-weight:700;text-decoration:underline;" id="baSigRev">........................................</div>
+          </div>
+          <div style="text-align:center;">
+            <div>
+              <input type="text" data-ba="rightRole" style="text-align:center;font-weight:700;border:none;border-bottom:1px dashed #cbd5e1;" placeholder="PA / KPA / PPK" />
+            </div>
+            <div style="height:56px;"></div>
+            <div style="font-weight:700;text-decoration:underline;" id="baSigPpk">........................................</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 4: BUKTI ==================== -->
+    <section id="tab-bukti" class="panel">
+      <div class="section-header">
+        <div>
+          <span class="badge badge-brand">Tab 4 • Lampiran Bukti</span>
+          <h2>Galeri Bukti Screenshot per Item &amp; Penyedia</h2>
+        </div>
+        <div class="no-print" style="display:flex;gap:8px;align-items:center;">
+          <label class="btn-label btn-primary" for="uploadProofInput">+ Unggah Gambar Bukti</label>
+          <input type="file" id="uploadProofInput" accept="image/*" multiple style="display:none" />
+          <button type="button" class="btn-sm btn-success" data-action="print" data-mode="bukti">🖨️ Cetak Bukti</button>
+        </div>
+      </div>
+
+      <div class="card no-print">
+        <div class="grid-3">
+          <div>
+            <label class="field-label">Pilih Item Terkait</label>
+            <select id="proofItemSelect"></select>
+          </div>
+          <div>
+            <label class="field-label">Sumber Bukti</label>
+            <select id="proofSourceSelect">
+              <option value="Katalog Elektronik">Katalog Elektronik</option>
+              <option value="Luar Katalog">Pembanding Luar Katalog</option>
+            </select>
+          </div>
+          <div>
+            <label class="field-label">Keterangan / Caption Gambar</label>
+            <input type="text" id="proofCaptionInput" placeholder="Contoh: Tangkapan layar harga &amp; TKDN" />
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">
+          <span>Daftar Bukti Tersimpan (Lokal / IndexedDB)</span>
+          <button type="button" class="btn-sm btn-outline no-print" data-action="download-all-proofs">⬇️ Unduh Semua SS</button>
+        </div>
+        <div id="galleryContainer" class="gallery-grid"></div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Modal Lightbox -->
+  <div id="ssModal" class="ss-modal-backdrop no-print" data-action="close-modal-backdrop">
+    <div class="ss-modal-box">
+      <div class="ss-modal-header">
+        <div>
+          <strong id="ssModalTitle">Pratinjau Bukti Screenshot</strong>
+          <div id="ssModalSub" style="font-size:11px;color:#cbd5e1;"></div>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center;">
+          <button type="button" class="btn-sm btn-success" data-action="download-modal-proofs">⬇️ Unduh SS Item Ini</button>
+          <button type="button" class="btn-sm btn-danger" data-action="close-modal">✕ Tutup</button>
+        </div>
+      </div>
+      <div id="ssModalBody" class="ss-modal-body"></div>
+    </div>
+  </div>
+
+  <div id="toast"></div>
+
+  <script src="js/config.js"></script>
+  <script src="js/helpers.js"></script>
+  <script src="js/state.js"></script>
+  <script src="js/db.js"></script>
+  <script src="js/totals.js"></script>
+  <script src="js/io.js"></script>
+  <script src="js/tabs/tab-dpp.js"></script>
+  <script src="js/tabs/tab-kkr.js"></script>
+  <script src="js/tabs/tab-ba.js"></script>
+  <script src="js/tabs/tab-bukti.js"></script>
+  <script src="js/print.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
