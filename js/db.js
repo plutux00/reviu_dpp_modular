@@ -51,5 +51,15 @@
     });
   }
 
-  App.db = { openMediaDB, saveMedia, getAllMedia, deleteMedia };
+  async function clearAllMedia() {
+    const db = await openMediaDB();
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction(DB_STORE, 'readwrite');
+      tx.objectStore(DB_STORE).clear();
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+    });
+  }
+
+  App.db = { openMediaDB, saveMedia, getAllMedia, deleteMedia, clearAllMedia };
 })(window.App = window.App || {});

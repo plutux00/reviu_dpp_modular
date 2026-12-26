@@ -26,6 +26,7 @@
       reason: '',
       shortlist1: '',
       shortlist2: '',
+      shortlist3: '',
       signerNip: '',
       neg: { unitPrice: true, shipping: true, install: false, schedule: true, warranty: false },
       checklist: KKR_CHECKLIST_ITEMS.reduce((acc, it) => {
@@ -119,10 +120,14 @@
           parsed.affirmation ??= { pdnStatus: '', umkk: '', sni: '', eco: '' };
           parsed.analysis ??= { a1: '', a2: '', a3: '', a4: '', a5: '' };
           parsed.kkr ??= defaultKKR();
+          parsed.kkr.shortlist3 ??= '';
           parsed.kkr.checklist ??= defaultKKR().checklist;
           parsed.kkr.neg ??= defaultKKR().neg;
           parsed.ba ??= defaultState().ba;
           parsed.ba.sections ??= defaultState().ba.sections;
+          if (!parsed.ba.sections.G1) {
+            parsed.ba.sections.G1 = { status: 'Sesuai', response: '', conclusion: '' };
+          }
           migrateReviewer(parsed);
           return parsed;
         }

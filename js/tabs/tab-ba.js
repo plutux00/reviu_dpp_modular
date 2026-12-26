@@ -27,6 +27,8 @@
         return `Kode RUP: ${state.pkg.rupCode || '-'}. Tanggal diterima dokumen: ${state.ba.receivedDate || '-'}.`;
       case 'G':
         return `Metode: ${state.pkg.method || '-'}. Analisis 5 unsur pasar (Form Utama): ${filledCount}/5 unsur terisi.`;
+      case 'G1':
+        return 'Daftar penyedia katalog tujuan negosiasi (shortlist 1–3) mengacu pada Kertas Kerja Reviu poin C.';
       case 'H':
         return `Total item direviu: ${state.items.length}, sumber berstatus Diluar Katalog: ${outCount}.`;
       case 'I':
@@ -45,10 +47,65 @@
       case 'E': return 'Perkiraan anggaran biaya telah mencukupi.';
       case 'F': return 'Jadwal pelaksanaan dan pemanfaatan barang/jasa memadai.';
       case 'G': return 'Metode dan pelaksana pemilihan telah sesuai ketentuan.';
+      case 'G1': return 'Shortlist penyedia katalog tujuan negosiasi telah sesuai.';
       case 'H': return 'Risiko kompetisi dan ketersediaan pasar telah dicatat.';
       case 'I': return 'Berita Acara dapat digunakan sebagai dasar tindak lanjut proses pengadaan.';
       default: return '';
     }
+  }
+
+  function parseShortlist(raw) {
+    const text = String(raw || '').trim();
+    if (!text) return null;
+    const parts = text.split('|').map(s => s.trim());
+    let name = '', product = '', reason = '';
+    if (parts.length === 1) {
+      name = parts[0];
+    } else if (parts.length === 2) {
+      name = parts[0];
+      reason = parts[1];
+    } else {
+      name = parts[0];
+      product = parts[1];
+      reason = parts.slice(2).join(' | ');
+    }
+    return { name, product, reason };
+  }
+
+  function buildShortlistTable() {
+    const state = getState();
+    const rows = [];
+    const sl = [state.kkr.shortlist1, state.kkr.shortlist2, state.kkr.shortlist3];
+    sl.forEach((raw, i) => {
+      const parsed = parseShortlist(raw);
+      if (parsed) {
+        rows.push({ no: i + 1, ...parsed });
+      }
+    });
+    if (!rows.length) {
+      return '<div style="font-size:11.5px;color:#64748b;padding:6px 0;">Shortlist penyedia belum diisi di Kertas Kerja Reviu poin C.</div>';
+    }
+    return `
+      <table class="shortlist-table">
+        <thead>
+          <tr>
+            <th style="width:8%;" class="text-center">No</th>
+            <th style="width:28%;">Nama Penyedia</th>
+            <th style="width:22%;">Produk</th>
+            <th style="width:42%;">Dasar Pemilihan</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${rows.map(r => `
+            <tr>
+              <td class="text-center">${r.no}</td>
+              <td>${esc(r.name || '-')}</td>
+              <td>${esc(r.product || '-')}</td>
+              <td>${esc(r.reason || '-')}</td>
+            </tr>
+          `).join('')}
+        </tbody>
+      </table>`;
   }
 
   function renderSignature() {
@@ -80,7 +137,6 @@
       return;
     }
 
-    // Pokja: vertikal — Pokja di atas, PA/KPA/PPK di bawah
     const members = active.members;
     const rows = members.map((m, i) => `
       <tr>
@@ -143,6 +199,9 @@
       const sec = state.ba.sections[s.code] || { status: 'Sesuai', response: '', conclusion: '' };
       const respVal = sec.response || getDefaultBAResponse(s.code);
       const concVal = sec.conclusion || getDefaultBAConclusion(s.code);
+
+      const shortlistTable = s.code === 'G1' ? buildShortlistTable() : '';
+
       return `
         <div class="ba-block">
           <div class="ba-block-head">
@@ -162,7 +221,10 @@
             <tbody>
               <tr>
                 <td style="font-size:11.5px;color:#334155;">${esc(s.uraian)}</td>
-                <td><textarea style="min-height:46px;" data-action="update-ba-sec" data-code="${s.code}" data-field="response">${esc(respVal)}</textarea></td>
+                <td>
+                  ${shortlistTable}
+                  <textarea style="min-height:46px;margin-top:${shortlistTable ? '8px' : '0'};" data-action="update-ba-sec" data-code="${s.code}" data-field="response">${esc(respVal)}</textarea>
+                </td>
               </tr>
             </tbody>
           </table>

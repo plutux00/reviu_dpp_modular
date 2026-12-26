@@ -8,7 +8,7 @@
     REVIEWER_THRESHOLD: 200000000,
     POKJA_DEFAULT_COUNT: 7,
     POKJA_DEFAULT_ROLE: 'Anggota',
-    
+
     BA_OUTLINE: [
       {
         code: 'A',
@@ -44,6 +44,11 @@
         code: 'G',
         title: 'Reviu Metode & Pelaksana Pemilihan Penyedia',
         uraian: 'Kesesuaian metode pemilihan (E-purchasing / pengecualian Pasal 12), kewenangan pelaksana (PP/PPK/Pokja), dan analisis 5 unsur pasar.'
+      },
+      {
+        code: 'G1',
+        title: 'Reviu Persiapan Negosiasi Harga & Shortlist Penyedia Katalog',
+        uraian: 'Kesesuaian daftar penyedia katalog tujuan negosiasi (shortlist 1–3), produk yang ditawarkan, dan dasar pemilihannya.'
       },
       {
         code: 'H',

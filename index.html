@@ -16,6 +16,8 @@
     <div class="toolbar">
       <label class="btn-label btn-primary" for="importFile">📥 Impor JSON DPP</label>
       <input type="file" id="importFile" accept=".json,application/json" style="display:none" />
+      <label class="btn-label btn-primary" for="importReviewFile">📥 Impor JSON Reviu</label>
+      <input type="file" id="importReviewFile" accept=".json,application/json" style="display:none" />
       <button type="button" data-action="sync-all">↻ Sinkron Semua</button>
       <button type="button" data-action="export-json-light">💾 JSON Ringan</button>
       <button type="button" class="btn-success" data-action="export-json-full">💾 JSON Lengkap</button>
@@ -359,12 +361,19 @@
         <div class="grid-2 mb-2">
           <div>
             <label class="field-label">Penyedia Katalog Tujuan Negosiasi (Shortlist 1)</label>
-            <textarea data-kkr="shortlist1" placeholder="[Nama Penyedia 1] — Dasar pemilihan: ..."></textarea>
+            <textarea data-action="update-kkr-shortlist" data-field="shortlist1" placeholder="Nama Penyedia | Produk | Dasar pemilihan"></textarea>
           </div>
-          <div>
+          <div id="kkrShortlist2Wrap">
             <label class="field-label">Penyedia Cadangan (Shortlist 2, jika ada)</label>
-            <textarea data-kkr="shortlist2" placeholder="[Nama Penyedia 2] — Dasar pemilihan: ..."></textarea>
+            <textarea data-action="update-kkr-shortlist" data-field="shortlist2" placeholder="Nama Penyedia | Produk | Dasar pemilihan"></textarea>
           </div>
+        </div>
+        <div class="grid-2 mb-2">
+          <div id="kkrShortlist3Wrap">
+            <label class="field-label">Penyedia Cadangan (Shortlist 3, jika ada)</label>
+            <textarea data-action="update-kkr-shortlist" data-field="shortlist3" placeholder="Nama Penyedia | Produk | Dasar pemilihan"></textarea>
+          </div>
+          <div></div>
         </div>
         <div class="mb-2">
           <label class="field-label">Komponen yang Dinegosiasikan</label>

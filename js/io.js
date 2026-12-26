@@ -2,12 +2,20 @@
   'use strict';
 
   const { num, showToast, safeFileName } = App.helpers;
-  const { getState, resetState, saveState, defaultReviewer } = App.state;
-  const { saveMedia, getAllMedia } = App.db;
-  const { POKJA_DEFAULT_COUNT, POKJA_DEFAULT_ROLE } = App.config;
+  const { getState, setState, resetState, saveState, defaultReviewer, defaultState } = App.state;
+  const { saveMedia, getAllMedia, clearAllMedia } = App.db;
+  const { POKJA_DEFAULT_COUNT, POKJA_DEFAULT_ROLE, BA_OUTLINE } = App.config;
 
   const REVIEWER_PRESET_TYPE = 'reviu-reviewer-preset';
   const REVIEWER_PRESET_VERSION = '1.0';
+
+  function detectJsonKind(data) {
+    if (!data || typeof data !== 'object') return 'unknown';
+    if (data.type === REVIEWER_PRESET_TYPE && data.reviewer) return 'reviewer-preset';
+    if (data.schemaVersion && data.pkg && Array.isArray(data.items)) return 'review-export';
+    if (data.package || data.dpp || data.paket || data.items) return 'dpp';
+    return 'unknown';
+  }
 
   function ensureReviewerFromImport(data, state) {
     const rvIn = data.reviewer || (data.pkg && data.pkg.reviewer) || null;
@@ -38,10 +46,22 @@
     }
   }
 
+  // ---------- Impor JSON DPP eksternal ----------
   async function importDppJson(file) {
     try {
       const text = await file.text();
       const data = JSON.parse(text);
+      const kind = detectJsonKind(data);
+
+      if (kind === 'review-export') {
+        showToast('Ini file JSON Reviu. Gunakan tombol "Impor JSON Reviu" di toolbar.');
+        return;
+      }
+      if (kind === 'reviewer-preset') {
+        showToast('Ini file preset reviewer. Gunakan tombol "Impor Reviewer JSON" di panel Penandatangan Reviu.');
+        return;
+      }
+
       const state = getState();
 
       const p = data.package || data.pkg || data.paket || {};
@@ -83,6 +103,9 @@
       if (dec.executor) state.kkr.executor = dec.executor;
       if (dec.method) state.kkr.method = dec.method;
       if (dec.justification) state.kkr.reason = dec.justification;
+      if (dec.shortlist1) state.kkr.shortlist1 = dec.shortlist1;
+      if (dec.shortlist2) state.kkr.shortlist2 = dec.shortlist2;
+      if (dec.shortlist3) state.kkr.shortlist3 = dec.shortlist3;
       if (dpp.date) {
         state.kkr.date = dpp.date;
         state.ba.date = dpp.date;
@@ -161,6 +184,7 @@
     }
   }
 
+  // ---------- Ekspor JSON Reviu (Ringan / Lengkap) ----------
   async function exportReviewJson(includeMedia) {
     const payload = JSON.parse(JSON.stringify(getState()));
     if (includeMedia) {
@@ -175,6 +199,116 @@
     a.click();
     URL.revokeObjectURL(url);
     showToast(includeMedia ? 'JSON Lengkap berhasil diekspor!' : 'JSON Ringan berhasil diekspor!');
+  }
+
+  // ---------- Impor JSON Reviu (Ringan / Lengkap) ----------
+  async function importReviewJson(file) {
+    try {
+      const text = await file.text();
+      const data = JSON.parse(text);
+      const kind = detectJsonKind(data);
+
+      if (kind === 'reviewer-preset') {
+        showToast('Ini file preset reviewer. Gunakan tombol "Impor Reviewer JSON" di panel Penandatangan Reviu.');
+        return;
+      }
+      if (kind === 'dpp') {
+        showToast('Ini file JSON DPP. Gunakan tombol "Impor JSON DPP" di toolbar.');
+        return;
+      }
+      if (kind !== 'review-export') {
+        showToast('File JSON tidak dikenali sebagai hasil reviu.');
+        return;
+      }
+
+      const hasMedia = Array.isArray(data.mediaRecords) && data.mediaRecords.length > 0;
+      const confirmed = window.confirm(
+        'Impor JSON Reviu akan MENIMPA seluruh data saat ini (paket, item, BA, KKR, reviewer).\n' +
+        (hasMedia ? `File berisi ${data.mediaRecords.length} bukti gambar (Lengkap) — media lama akan dihapus.\n` : 'File tidak berisi bukti gambar (Ringan) — media lama dibiarkan.\n') +
+        'Lanjutkan?'
+      );
+      if (!confirmed) return;
+
+      // Bangun state baru dari data, dengan fallback default untuk field yang hilang
+      const fresh = defaultState();
+      const merged = {
+        ...fresh,
+        ...data,
+        pkg: { ...fresh.pkg, ...(data.pkg || {}) },
+        reviewer: { ...fresh.reviewer, ...(data.reviewer || {}) },
+        affirmation: { ...fresh.affirmation, ...(data.affirmation || {}) },
+        analysis: { ...fresh.analysis, ...(data.analysis || {}) },
+        ba: { ...fresh.ba, ...(data.ba || {}) },
+        kkr: { ...fresh.kkr, ...(data.kkr || {}) }
+      };
+
+      // Pastikan sections BA lengkap (termasuk G1)
+      merged.ba.sections = BA_OUTLINE.reduce((acc, s) => {
+        const prev = (data.ba && data.ba.sections && data.ba.sections[s.code]) || {};
+        acc[s.code] = {
+          status: prev.status || 'Sesuai',
+          response: prev.response || '',
+          conclusion: prev.conclusion || ''
+        };
+        return acc;
+      }, {});
+
+      // Pastikan reviewer lengkap (7 pokja)
+      const rv = merged.reviewer;
+      rv.mode = rv.mode || 'auto';
+      rv.presetName = rv.presetName || '';
+      rv.pp = { name: rv.pp?.name || '', nip: rv.pp?.nip || '' };
+      rv.pokja = rv.pokja || { members: [] };
+      const members = Array.isArray(rv.pokja.members) ? rv.pokja.members.map(m => ({
+        role: m.role || POKJA_DEFAULT_ROLE,
+        name: m.name || '',
+        nip: m.nip || ''
+      })) : [];
+      while (members.length < POKJA_DEFAULT_COUNT) members.push({ role: POKJA_DEFAULT_ROLE, name: '', nip: '' });
+      rv.pokja.members = members.slice(0, POKJA_DEFAULT_COUNT);
+      rv.hideEmptyPokja = Boolean(rv.hideEmptyPokja);
+
+      // Pastikan items array ada
+      if (!Array.isArray(merged.items) || !merged.items.length) {
+        merged.items = fresh.items;
+      }
+
+      setState(merged);
+
+      // Media handling
+      if (hasMedia) {
+        await clearAllMedia();
+        for (const rec of data.mediaRecords) {
+          if (rec && rec.id && rec.dataUrl) {
+            await saveMedia({
+              id: rec.id,
+              itemId: rec.itemId || '',
+              itemName: rec.itemName || '',
+              source: rec.source || 'Katalog Elektronik',
+              caption: rec.caption || rec.id,
+              dataUrl: rec.dataUrl
+            });
+          }
+        }
+      }
+
+      // Render ulang semua
+      await App.tabs.bukti.refreshMediaCache();
+      App.tabs.dpp.setMediaCache(App.tabs.bukti.getMediaCache());
+      App.main?.bindInputs?.();
+      App.tabs.dpp.render();
+      App.tabs.kkr.render();
+      App.tabs.ba.render();
+      App.tabs.bukti.renderGallery();
+
+      showToast(
+        hasMedia
+          ? `JSON Reviu berhasil diimpor (Lengkap, ${data.mediaRecords.length} bukti gambar)`
+          : 'JSON Reviu berhasil diimpor (Ringan)'
+      );
+    } catch (err) {
+      showToast('Gagal impor JSON Reviu: ' + (err && err.message ? err.message : err));
+    }
   }
 
   function resetAllData() {
@@ -274,7 +408,7 @@
   }
 
   App.io = {
-    importDppJson, exportReviewJson, resetAllData,
-    exportReviewerJson, importReviewerJson
+    importDppJson, exportReviewJson, importReviewJson, resetAllData,
+    exportReviewerJson, importReviewerJson, detectJsonKind
   };
 })(window.App = window.App || {});

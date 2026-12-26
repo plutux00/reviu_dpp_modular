@@ -4,7 +4,7 @@
   const { num, showToast } = App.helpers;
   const { getState, saveState } = App.state;
   const { saveMedia } = App.db;
-  const { importDppJson, exportReviewJson, resetAllData, exportReviewerJson, importReviewerJson } = App.io;
+  const { importDppJson, exportReviewJson, importReviewJson, resetAllData, exportReviewerJson, importReviewerJson } = App.io;
 
   function bindInputs() {
     const state = getState();
@@ -208,6 +208,14 @@
     saveState();
   }
 
+  function updateKKRShortlist(field, val) {
+    const state = getState();
+    state.kkr[field] = val;
+    saveState();
+    App.tabs.kkr.render();
+    App.tabs.ba.render();
+  }
+
   function updateBASec(code, field, val) {
     const state = getState();
     if (!state.ba.sections[code]) state.ba.sections[code] = { status: 'Sesuai', response: '', conclusion: '' };
@@ -241,6 +249,11 @@
     if (action === 'sync-ba') return syncKKtoBA(false);
     if (action === 'export-json-light') return exportReviewJson(false);
     if (action === 'export-json-full') return exportReviewJson(true);
+    if (action === 'import-json-review') {
+      const inp = document.getElementById('importReviewFile');
+      if (inp) inp.click();
+      return;
+    }
     if (action === 'reset-all') return resetAllData();
     if (action === 'print') return App.print.printSection(el.dataset.mode);
     if (action === 'export-reviewer') return exportReviewerJson();
@@ -254,6 +267,7 @@
     if (action === 'update-item') return updateItem(Number(el.dataset.index), el.dataset.field, el.value);
     if (action === 'update-provider') return updateProvider(Number(el.dataset.index), Number(el.dataset.pindex), el.dataset.field, el.value);
     if (action === 'update-kkr-check') return updateKKRCheck(Number(el.dataset.no), el.dataset.field, el.value);
+    if (action === 'update-kkr-shortlist') return updateKKRShortlist(el.dataset.field, el.value);
     if (action === 'update-ba-sec') return updateBASec(el.dataset.code, el.dataset.field, el.value);
     if (action === 'update-reviewer-mode') return updateReviewerMode(el.value);
     if (action === 'update-reviewer-pp') return updateReviewerPP(el.dataset.field, el.value);
@@ -279,6 +293,15 @@
     e.target.value = '';
   });
 
+  const importReviewFile = document.getElementById('importReviewFile');
+  if (importReviewFile) {
+    importReviewFile.addEventListener('change', e => {
+      const f = e.target.files && e.target.files[0];
+      if (f) importReviewJson(f);
+      e.target.value = '';
+    });
+  }
+
   const importReviewerFile = document.getElementById('importReviewerFile');
   if (importReviewerFile) {
     importReviewerFile.addEventListener('change', e => {
@@ -288,7 +311,6 @@
     });
   }
 
-  // Preset name input (bukan data-action, karena hanya disimpan tanpa render ulang)
   document.addEventListener('input', (e) => {
     const el = e.target.closest('#reviewerPresetName');
     if (el) updateReviewerPresetName(el.value);
@@ -337,5 +359,5 @@
 
   document.addEventListener('DOMContentLoaded', renderAll);
 
-  App.main = { renderAll, syncAllFromDPP, syncKKRFromDPP, syncKKtoBA };
+  App.main = { renderAll, bindInputs, syncAllFromDPP, syncKKRFromDPP, syncKKtoBA };
 })(window.App = window.App || {});

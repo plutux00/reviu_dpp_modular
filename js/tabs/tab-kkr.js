@@ -40,7 +40,6 @@
       return;
     }
 
-    // Pokja
     const members = active.members;
     const rows = members.map((m, i) => `
       <tr>
@@ -135,6 +134,12 @@
       });
     });
     syncBody.innerHTML = rowsHtml || '<tr><td colspan="10" class="text-center">Belum ada data item/penyedia di tab 1. DPP.</td></tr>';
+
+    // Sembunyikan shortlist 2/3 saat print jika kosong
+    const sl2Wrap = document.getElementById('kkrShortlist2Wrap');
+    const sl3Wrap = document.getElementById('kkrShortlist3Wrap');
+    if (sl2Wrap) sl2Wrap.classList.toggle('hide-when-empty', !String(state.kkr.shortlist2 || '').trim());
+    if (sl3Wrap) sl3Wrap.classList.toggle('hide-when-empty', !String(state.kkr.shortlist3 || '').trim());
 
     renderModeBadge();
     renderSignature();
